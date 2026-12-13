@@ -85,7 +85,7 @@ small{font-size:smaller}
   @keyframes turun{from{opacity:0;transform:translateY(-100%)}}
   @keyframes kilau{to{background-position:-200% 0}}
   main{max-width:1100px;margin:0 auto;padding:20px 16px}
-  .kartu{scroll-margin-top:96px;background:#fff;border:1px solid var(--garis);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(43,47,54,.07);
+  .kartu{scroll-margin-top:150px;background:#fff;border:1px solid var(--garis);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(43,47,54,.07);
     animation:naik .5s ease backwards}
   #judulBulan{color:var(--merah-tua);min-width:190px;text-align:center}
   @keyframes naik{from{opacity:0;transform:translateY(18px)}}
@@ -94,6 +94,7 @@ small{font-size:smaller}
   .tab{white-space:nowrap;background:transparent;color:var(--abu);border-radius:999px;border:0;box-shadow:none;padding:9px 20px;font-weight:600;transition:background .25s,color .25s,box-shadow .25s}
   .tab:hover{background:rgba(200,16,46,.08);color:var(--merah-tua);transform:none}
   .tab.aktif{background:var(--grad-merah);color:#fff;box-shadow:0 5px 14px rgba(200,16,46,.35)}
+  #tabAdmin{position:sticky;top:var(--tinggi-header,66px);z-index:8;margin:0 -4px 12px!important;padding:8px 4px;background:rgba(240,241,245,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:0 0 18px 18px}
   .bar-tab{display:inline-flex;gap:4px;padding:5px;background:#fff;border:1px solid var(--garis);border-radius:999px;box-shadow:0 4px 14px rgba(43,47,54,.08);max-width:100%;overflow-x:auto}
 
   .ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
@@ -190,7 +191,7 @@ small{font-size:smaller}
     header small{font-size:12px}
     header .baris{flex:1 1 100%;justify-content:flex-end}
     header .baris button{padding:4px 10px}
-    .kartu{scroll-margin-top:84px}
+    .kartu{scroll-margin-top:170px}
     .tab{padding:8px 13px;font-size:13px}
   }
   @media(max-width:820px){
@@ -902,6 +903,13 @@ $('fCsv').onchange = e => {
 /* Lanjutkan sesi bila halaman dimuat ulang */
 try { token = sessionStorage.getItem('token') || ''; } catch(e){}
 if (token) muat();
+/* Menu admin ikut diam di bawah navbar */
+(function(){
+  const h = document.querySelector('header');
+  const atur = () => document.documentElement.style.setProperty('--tinggi-header', (h.offsetHeight - 1) + 'px');
+  atur(); addEventListener('resize', atur);
+  if (window.ResizeObserver) new ResizeObserver(atur).observe(h);
+})();
 </script>
 </body>
 </html>
