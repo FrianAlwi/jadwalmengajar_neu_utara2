@@ -108,9 +108,6 @@
   .berdenyut{animation:logo-denyut 1.8s ease-in-out infinite}
   .kotak-muat{background:#fff;border-radius:18px;padding:24px 30px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
   .kotak-muat p{margin:14px 0 0;font-weight:600;color:var(--merah-tua)}
-  .emot{display:inline-block}
-  .emot.pasir{animation:balik 1.6s ease-in-out infinite}
-  @keyframes balik{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(180deg)}}
   .spinner{width:54px;height:54px;margin:0 auto;border-radius:50%;border:6px solid var(--silver);border-top-color:var(--merah);border-right-color:var(--merah);animation:putar .9s linear infinite}
   @keyframes putar{to{transform:rotate(360deg)}}
   @keyframes logo-denyut{50%{transform:scale(1.08)}}
@@ -172,7 +169,7 @@
 </style>
 </head>
 <body>
-<div id="memuat" class="sembunyi" role="status" aria-live="polite"><div class="kotak-muat"><div class="spinner" aria-hidden="true"></div><p><span class="emot pasir" aria-hidden="true">⏳</span> Mohon tunggu sebentar ya! <span class="emot" aria-hidden="true">🙏</span></p></div></div>
+<div id="memuat" class="sembunyi" role="status" aria-live="polite"><div class="kotak-muat"><div class="spinner" aria-hidden="true"></div><p>Mohon tunggu sebentar ya!</p></div></div>
 <div id="pesan" class="sembunyi"></div>
 
 <!-- ================= LOGIN ================= -->
