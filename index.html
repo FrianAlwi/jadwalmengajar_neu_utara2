@@ -95,6 +95,7 @@ small{font-size:smaller}
   .tab:hover{background:rgba(200,16,46,.08);color:var(--merah-tua);transform:none}
   .tab.aktif{background:var(--grad-merah);color:#fff;box-shadow:0 5px 14px rgba(200,16,46,.35)}
   #tabAdmin{position:sticky;top:var(--tinggi-header,66px);z-index:8;margin:0 -4px 12px!important;padding:8px 4px;background:rgba(240,241,245,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:0 0 18px 18px}
+  #barBulan{position:sticky;top:var(--tinggi-atas,66px);z-index:7;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .bar-tab{display:inline-flex;gap:4px;padding:5px;background:#fff;border:1px solid var(--garis);border-radius:999px;box-shadow:0 4px 14px rgba(43,47,54,.08);max-width:100%;overflow-x:auto}
 
   .ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
@@ -183,6 +184,17 @@ small{font-size:smaller}
 
   @media(max-width:600px){
     .kol-opsi{display:none}
+    input,select{min-width:0;max-width:100%;width:100%}
+    input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;text-align:left;display:block}
+    input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-width:0}
+    #fJadwal .form{grid-template-columns:1fr 1fr;gap:10px 12px}
+    #fJadwal .form>div{min-width:0}
+    #fJadwal .form>div:nth-child(-n+3){grid-column:1/-1}
+    #fJadwal #wadahUlang{display:flex;align-items:center;gap:8px;line-height:1.3}
+    #fJadwal #jUlang{width:18px;height:18px;flex:none}
+    #fJadwal>.baris:last-child button{flex:1 1 0}
+    #fPengajar .form{grid-template-columns:1fr}
+    #fJadwal>.baris:last-child button{white-space:nowrap;padding-left:10px;padding-right:10px}
     .cari{width:100%}
     header{padding:8px 12px;gap:6px}
     header .logo{width:78px;padding:3px 6px}
@@ -279,7 +291,7 @@ small{font-size:smaller}
     </div>
 
     <div id="isiJadwal">
-      <div class="kartu">
+      <div class="kartu" id="barBulan">
         <div class="baris antara">
           <div class="baris">
             <button class="polos tanpa-cetak" id="bMundur" aria-label="Bulan sebelumnya">&lsaquo;</button>
@@ -903,12 +915,18 @@ $('fCsv').onchange = e => {
 /* Lanjutkan sesi bila halaman dimuat ulang */
 try { token = sessionStorage.getItem('token') || ''; } catch(e){}
 if (token) muat();
-/* Menu admin ikut diam di bawah navbar */
+/* Navbar, menu admin, dan bar bulan ikut diam saat discroll */
 (function(){
-  const h = document.querySelector('header');
-  const atur = () => document.documentElement.style.setProperty('--tinggi-header', (h.offsetHeight - 1) + 'px');
+  const h = document.querySelector('header'), tab = $('tabAdmin');
+  const atur = () => {
+    const r = document.documentElement.style, th = h.offsetHeight - 1;
+    r.setProperty('--tinggi-header', th + 'px');
+    const adaTab = tab && tab.offsetParent !== null;
+    r.setProperty('--tinggi-atas', (th + (adaTab ? tab.offsetHeight : 0)) + 'px');
+  };
   atur(); addEventListener('resize', atur);
-  if (window.ResizeObserver) new ResizeObserver(atur).observe(h);
+  if (window.ResizeObserver) { const o = new ResizeObserver(atur); o.observe(h); if (tab) o.observe(tab); }
+  if (window.MutationObserver && tab) new MutationObserver(atur).observe(tab, {attributes:true, attributeFilter:['class']});
 })();
 </script>
 </body>
