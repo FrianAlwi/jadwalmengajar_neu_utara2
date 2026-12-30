@@ -967,13 +967,52 @@ if (token) muat();
     #areaCetak .tgl{font-size:11px;font-weight:700}
     #areaCetak .ks{border-radius:4px;padding:2px 4px;margin-top:2px;overflow-wrap:anywhere}
     #areaCetak .kaki{text-align:right;font-size:9px;color:#555;margin-top:4px}
+    #areaCetak .lembar{page:kalender}
+    #areaCetak .surat{page:surat;break-after:page;page-break-after:always;font-size:12pt;line-height:1.55;color:#000}
+    #areaCetak .surat .kop-surat{display:flex;align-items:center;gap:14px;border-bottom:3px double #7a0a1d;padding-bottom:8px;margin-bottom:16px}
+    #areaCetak .surat .kop-surat img{height:44px}
+    #areaCetak .surat .kop-surat div{flex:1;text-align:right;font-weight:700;color:#7a0a1d}
+    #areaCetak .surat table{width:auto;table-layout:auto;margin:0 0 12px}
+    #areaCetak .surat td{border:0;height:auto;font-size:12pt;line-height:1.5;padding:0 8px 0 0}
+    #areaCetak .surat p{margin:0 0 10px;text-align:justify}
+    #areaCetak .ttd{margin:24px 0 0 auto;width:68mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
+    #areaCetak .ttd .ruang{height:26mm}
+    #areaCetak .ttd .nama{font-weight:700;text-decoration:underline}
   }
 </style>
 <script>
 (function(){
   const judulAsli = document.title;
 
-  function lembarKalender(sesi, nama, mapel){
+  const tanggalIndo = d => d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear();
+  const totalJam = sesi => (+(sesi.reduce((a, j) => {
+    const mnt = t => +t.slice(0,2) * 60 + +t.slice(3,5);
+    return a + mnt(j.jam_selesai) - mnt(j.jam_mulai);
+  }, 0) / 60).toFixed(1)).toLocaleString('id-ID');
+
+  function lembarSurat(sesi, nama, mapel, info){
+    const periodeTeks = BULAN[periode.getMonth()] + ' ' + periode.getFullYear();
+    const baris = (k, v) => '<tr><td>' + k + '</td><td>:</td><td>' + v + '</td></tr>';
+    return '<div class="surat">' +
+      '<div class="kop-surat"><img src="' + LOGO_URL + '" alt="Logo"><div>Pendidikan Neutron Yogyakarta<br>Utara 2</div></div>' +
+      '<table>' + baris('Nomor', esc(info.nomor || '......................')) +
+        baris('Lampiran', 'Jadwal mengajar (kalender)') +
+        baris('Perihal', '<b>Jadwal Mengajar Bulan ' + periodeTeks + '</b>') + '</table>' +
+      '<p>Kepada Yth.<br><b>' + esc(nama || 'Bapak/Ibu Pengajar') + '</b><br>' +
+        (nama ? 'Pengajar ' + esc(mapel || '-') : 'Neutron Yogyakarta Utara 2') + '<br>di tempat</p>' +
+      '<p>Dengan hormat,</p>' +
+      '<p>Bersama surat ini kami sampaikan jadwal mengajar ' + (nama ? 'Bapak/Ibu' : 'seluruh pengajar') +
+        ' untuk bulan ' + periodeTeks + ' dengan rincian sebagai berikut:</p>' +
+      '<table>' + (nama ? baris('Nama Pengajar', esc(nama)) + baris('Mata Pelajaran', esc(mapel || '-')) : '') +
+        baris('Jumlah Sesi', sesi.length + ' sesi') + baris('Jumlah Jam', totalJam(sesi) + ' jam') + '</table>' +
+      '<p>Rincian hari, jam, kelas, dan lokasi mengajar terdapat pada lampiran surat ini. Mohon Bapak/Ibu hadir tepat waktu sesuai jadwal. Apabila berhalangan, mohon segera menghubungi admin.</p>' +
+      '<p>Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>' +
+      '<div class="ttd">Yogyakarta, ' + info.tanggal + '<br>Mengetahui,<div class="ruang"></div>' +
+        '<div class="nama">' + esc(info.penanda) + '</div><div>' + esc(info.jabatan) + '</div></div>' +
+      '</div>';
+  }
+
+  function lembarKalender(sesi, nama, mapel, info){
     const y = periode.getFullYear(), m = periode.getMonth();
     const akhir = new Date(y, m + 1, 0).getDate();
     const geser = (new Date(y, m, 1).getDay() + 6) % 7; // minggu dimulai Senin
@@ -1002,7 +1041,7 @@ if (token) muat();
     return '<div class="lembar"><table><thead>' +
       '<tr><th class="kop" colspan="7"><div class="isi-kop">' +
         '<img src="' + LOGO_URL + '" alt="Logo">' +
-        '<div style="flex:1"><h2>Jadwal Mengajar ' + BULAN[m] + ' ' + y + '</h2>' +
+        '<div style="flex:1"><h2>Lampiran: Jadwal Mengajar ' + BULAN[m] + ' ' + y + '</h2>' +
           (gabungan ? '<div>Semua Pengajar</div>'
                     : '<div>Nama Pengajar: ' + esc(nama) + '</div><div>Mata Pelajaran: ' + esc(mapel || '-') + '</div>') +
         '</div>' +
@@ -1010,7 +1049,7 @@ if (token) muat();
       '</div></th></tr>' +
       '<tr>' + ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map(h => '<th class="hr">' + h + '</th>').join('') + '</tr>' +
       '</thead><tbody>' + baris + '</tbody></table>' +
-      '<div class="kaki">© Pendidikan Neutron Yogyakarta • Utara 2</div></div>';
+      '<div class="kaki">Diekspor oleh ' + esc(info.penanda) + ' pada ' + info.tanggal + ' • © Pendidikan Neutron Yogyakarta • Utara 2</div></div>';
   }
 
   function bersihkan(){
@@ -1023,16 +1062,28 @@ if (token) muat();
     const list = tersaring(); // mengikuti saringan cabang, pengajar, dan pencarian
     if (!list.length) { pesan('Tidak ada jadwal untuk dicetak pada bulan ini.', true); return; }
 
+    const kolom = (id, label, nilai, contoh) => '<div class="mt-2"><label for="' + id + '">' + label + '</label>' +
+      '<input id="' + id + '" value="' + esc(nilai) + '" placeholder="' + contoh + '"></div>';
+    const bacaKolom = (id, cadangan) => ($(id) ? $(id).value.trim() : '') || cadangan;
     const pilih = await tanya({
-      ikon: '\uD83D\uDDA8\uFE0F', judul: 'Cetak kalender PDF', ya: 'Cetak',
-      isi: 'Secara bawaan, setiap pengajar dicetak pada halaman kalender sendiri. Pilih <b>Simpan sebagai PDF</b> di jendela cetak.',
-      centang: 'Gabungkan semua pengajar dalam satu kalender'
+      ikon: '\uD83D\uDDA8\uFE0F', judul: 'Cetak surat jadwal (PDF)', ya: 'Cetak',
+      isi: 'Setiap pengajar mendapat surat dan lampiran kalender. Pilih <b>Simpan sebagai PDF</b> di jendela cetak.' +
+        kolom('cNama', 'Nama penanda tangan', data.user.nama, 'Nama lengkap') +
+        kolom('cJabatan', 'Jabatan', 'Admin', 'mis. Koordinator') +
+        kolom('cNomor', 'Nomor surat (boleh kosong)', '', 'mis. 012/NY-U2/XII/2026'),
+      centang: 'Gabungkan semua pengajar dalam satu surat',
+      saatYa: () => ({
+        penanda: bacaKolom('cNama', data.user.nama),
+        jabatan: bacaKolom('cJabatan', 'Admin'),
+        nomor: bacaKolom('cNomor', '')
+      })
     });
     if (!pilih) return;
+    const info = Object.assign({tanggal: tanggalIndo(new Date())}, pilih.hasil);
 
     bersihkan();
     let isi;
-    if (pilih.centang) isi = lembarKalender(list, '', '');
+    if (pilih.centang) isi = lembarSurat(list, '', '', info) + lembarKalender(list, '', '', info);
     else {
       const grup = new Map();
       list.forEach(j => {
@@ -1045,7 +1096,8 @@ if (token) muat();
         .map(([k, sesi]) => {
           const p = data.pengajar.find(x => x.username === k) || {};
           const mapel = p.mapel || [...new Set(sesi.map(j => j.mapel).filter(Boolean))].join(', ');
-          return lembarKalender(sesi, p.nama || sesi[0].nama, mapel);
+          const nama = p.nama || sesi[0].nama;
+          return lembarSurat(sesi, nama, mapel, info) + lembarKalender(sesi, nama, mapel, info);
         }).join('');
     }
 
@@ -1056,11 +1108,11 @@ if (token) muat();
 
     const gaya = document.createElement('style');
     gaya.id = 'gayaHalaman';
-    gaya.textContent = '@page{size:A4 landscape;margin:8mm}';
+    gaya.textContent = '@page surat{size:A4 portrait;margin:18mm}@page kalender{size:A4 landscape;margin:8mm}';
     document.head.appendChild(gaya);
 
     document.body.classList.add('cetak-kal');
-    document.title = 'Jadwal Mengajar ' + BULAN[periode.getMonth()] + ' ' + periode.getFullYear(); // nama file PDF
+    document.title = 'Surat Jadwal Mengajar ' + BULAN[periode.getMonth()] + ' ' + periode.getFullYear(); // nama file PDF
     await Promise.all([...area.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
     window.print();
     // dibersihkan saat halaman disentuh lagi (aman untuk HP yang memproses cetak belakangan)
