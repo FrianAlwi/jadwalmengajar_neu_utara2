@@ -944,6 +944,15 @@ if (token) muat();
 <!-- ===== CETAK PDF KALENDER (ADMIN) - tempel tepat sebelum </body> ===== -->
 <style>
   #areaCetak{display:none}
+  #infoGuru table{width:auto}
+  #infoGuru td{border:0;padding:2px 10px 2px 0}
+  .pilih-cari{position:relative;width:240px;max-width:100%}
+  .pilih-cari ul{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:4px;list-style:none;max-height:240px;overflow-y:auto;
+    background:#fff;border:1px solid var(--garis);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+  .pilih-cari li{padding:8px 10px;border-radius:7px;cursor:pointer}
+  .pilih-cari li.sorot,.pilih-cari li:hover{background:var(--merah-muda);color:var(--merah-tua)}
+  #fJadwal .pilih-cari{width:100%}
+  @media(max-width:600px){.pilih-cari{width:100%;flex:1 1 100%}}
   @media print{
     body.cetak-kal>*:not(#areaCetak){display:none!important}
     body.cetak-kal{min-height:0}
@@ -990,6 +999,19 @@ if (token) muat();
     return a + mnt(j.jam_selesai) - mnt(j.jam_mulai);
   }, 0) / 60).toFixed(1)).toLocaleString('id-ID');
 
+  function kelompokGuru(sesi){
+    const grup = new Map();
+    sesi.forEach(j => {
+      const k = j.username || j.nama;
+      if (!grup.has(k)) grup.set(k, []);
+      grup.get(k).push(j);
+    });
+    return [...grup.entries()].map(([k, isi]) => {
+      const p = data.pengajar.find(x => x.username === k) || {};
+      return {nama: p.nama || isi[0].nama, mapel: p.mapel || [...new Set(isi.map(j => j.mapel).filter(Boolean))].join(', '), sesi: isi};
+    }).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+  }
+
   function lembarSurat(sesi, nama, mapel, info){
     const periodeTeks = BULAN[periode.getMonth()] + ' ' + periode.getFullYear();
     const baris = (k, v) => '<tr><td>' + k + '</td><td>:</td><td>' + v + '</td></tr>';
@@ -998,12 +1020,12 @@ if (token) muat();
       '<table>' + baris('Nomor', esc(info.nomor || '......................')) +
         baris('Lampiran', 'Jadwal mengajar (kalender)') +
         baris('Perihal', '<b>Jadwal Mengajar Bulan ' + periodeTeks + '</b>') + '</table>' +
-      '<p>Kepada Yth.<br><b>' + esc(nama || 'Bapak/Ibu Pengajar') + '</b><br>' +
-        (nama ? 'Pengajar ' + esc(mapel || '-') : 'Neutron Yogyakarta Utara 2') + '<br>di tempat</p>' +
+      '<p>Kepada Yth.<br><b>' + esc(nama) + '</b><br>' +
+        'Pengajar ' + esc(mapel || '-') + '<br>di tempat</p>' +
       '<p>Dengan hormat,</p>' +
-      '<p>Bersama surat ini kami sampaikan jadwal mengajar ' + (nama ? 'Bapak/Ibu' : 'seluruh pengajar') +
+      '<p>Bersama surat ini kami sampaikan jadwal mengajar ' + 'Bapak/Ibu' +
         ' untuk bulan ' + periodeTeks + ' dengan rincian sebagai berikut:</p>' +
-      '<table>' + (nama ? baris('Nama Pengajar', esc(nama)) + baris('Mata Pelajaran', esc(mapel || '-')) : '') +
+      '<table>' + baris('Nama Pengajar', esc(nama)) + baris('Mata Pelajaran', esc(mapel || '-')) +
         baris('Jumlah Sesi', sesi.length + ' sesi') + baris('Jumlah Jam', totalJam(sesi) + ' jam') + '</table>' +
       '<p>Rincian hari, jam, kelas, dan lokasi mengajar terdapat pada lampiran surat ini. Mohon Bapak/Ibu hadir tepat waktu sesuai jadwal. Apabila berhalangan, mohon segera menghubungi admin.</p>' +
       '<p>Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>' +
@@ -1016,7 +1038,6 @@ if (token) muat();
     const y = periode.getFullYear(), m = periode.getMonth();
     const akhir = new Date(y, m + 1, 0).getDate();
     const geser = (new Date(y, m, 1).getDay() + 6) % 7; // minggu dimulai Senin
-    const gabungan = !nama;
     const sel = [];
     for (let i = 0; i < geser; i++) sel.push('<td class="kosong"></td>');
     for (let d = 1; d <= akhir; d++) {
@@ -1024,7 +1045,6 @@ if (token) muat();
       const isi = sesi.filter(j => j.tanggal === iso)
         .sort((a, b) => a.jam_mulai.localeCompare(b.jam_mulai))
         .map(j => '<div class="ks ' + warna(j.cabang) + '"><b>' + esc(j.jam_mulai) + '-' + esc(j.jam_selesai) + '</b>' +
-          (gabungan ? '<br><b>' + esc(j.nama) + '</b>' : '') +
           '<br>' + esc([j.mapel, j.kelas].filter(Boolean).join(' - ')) +
           '<br>' + esc(j.cabang.replace('Neutron Yogyakarta', 'NY')) + '</div>').join('');
       sel.push('<td><span class="tgl">' + d + '</span>' + isi + '</td>');
@@ -1042,8 +1062,7 @@ if (token) muat();
       '<tr><th class="kop" colspan="7"><div class="isi-kop">' +
         '<img src="' + LOGO_URL + '" alt="Logo">' +
         '<div style="flex:1"><h2>Lampiran: Jadwal Mengajar ' + BULAN[m] + ' ' + y + '</h2>' +
-          (gabungan ? '<div>Semua Pengajar</div>'
-                    : '<div>Nama Pengajar: ' + esc(nama) + '</div><div>Mata Pelajaran: ' + esc(mapel || '-') + '</div>') +
+          '<div>Nama Pengajar: ' + esc(nama) + '</div><div>Mata Pelajaran: ' + esc(mapel || '-') + '</div>' +
         '</div>' +
         '<div class="kanan">Total: ' + sesi.length + ' sesi<br>' + (+jam.toFixed(1)).toLocaleString('id-ID') + ' jam</div>' +
       '</div></th></tr>' +
@@ -1071,7 +1090,6 @@ if (token) muat();
         kolom('cNama', 'Nama penanda tangan', data.user.nama, 'Nama lengkap') +
         kolom('cJabatan', 'Jabatan', 'Admin', 'mis. Koordinator') +
         kolom('cNomor', 'Nomor surat (boleh kosong)', '', 'mis. 012/NY-U2/XII/2026'),
-      centang: 'Gabungkan semua pengajar dalam satu surat',
       saatYa: () => ({
         penanda: bacaKolom('cNama', data.user.nama),
         jabatan: bacaKolom('cJabatan', 'Admin'),
@@ -1082,24 +1100,8 @@ if (token) muat();
     const info = Object.assign({tanggal: tanggalIndo(new Date())}, pilih.hasil);
 
     bersihkan();
-    let isi;
-    if (pilih.centang) isi = lembarSurat(list, '', '', info) + lembarKalender(list, '', '', info);
-    else {
-      const grup = new Map();
-      list.forEach(j => {
-        const k = j.username || j.nama;
-        if (!grup.has(k)) grup.set(k, []);
-        grup.get(k).push(j);
-      });
-      isi = [...grup.entries()]
-        .sort((a, b) => String(a[1][0].nama).localeCompare(String(b[1][0].nama)))
-        .map(([k, sesi]) => {
-          const p = data.pengajar.find(x => x.username === k) || {};
-          const mapel = p.mapel || [...new Set(sesi.map(j => j.mapel).filter(Boolean))].join(', ');
-          const nama = p.nama || sesi[0].nama;
-          return lembarSurat(sesi, nama, mapel, info) + lembarKalender(sesi, nama, mapel, info);
-        }).join('');
-    }
+    const isi = kelompokGuru(list)
+      .map(g => lembarSurat(g.sesi, g.nama, g.mapel, info) + lembarKalender(g.sesi, g.nama, g.mapel, info)).join('');
 
     const area = document.createElement('div');
     area.id = 'areaCetak';
@@ -1120,6 +1122,105 @@ if (token) muat();
   }
 
   $('bCetak').onclick = () => data && data.user.role === 'admin' ? cetakKalender() : window.print();
+
+  /* ---------- Rincian pengajar di layar admin ---------- */
+  const kartu = document.createElement('div');
+  kartu.id = 'infoGuru';
+  kartu.className = 'kartu sembunyi tanpa-cetak';
+  $('ringkas').after(kartu);
+  function infoGuru(){
+    const admin = data && data.user.role === 'admin';
+    const list = admin ? tersaring() : [];
+    let daftar = admin ? kelompokGuru(list) : [];
+    const u = admin ? $('saringPengajar').value : '';
+    if (u && !daftar.length) { // pengajar dipilih tetapi belum ada jadwal
+      const p = data.pengajar.find(x => x.username === u);
+      if (p) daftar = [{nama: p.nama, mapel: p.mapel, sesi: []}];
+    }
+    const satu = (u || $('cariJadwal').value.trim()) && daftar.length === 1 ? daftar[0] : null;
+    tampil('infoGuru', !!satu);
+    if (!satu) return;
+    kartu.innerHTML = '<table>' + [['Nama Pengajar', esc(satu.nama)], ['Mata Pelajaran', esc(satu.mapel || '-')],
+      ['Jumlah Sesi', satu.sesi.length + ' sesi'], ['Jumlah Jam', totalJam(satu.sesi) + ' jam']]
+      .map(b => '<tr><td>' + b[0] + '</td><td>:</td><td><b>' + b[1] + '</b></td></tr>').join('') + '</table>';
+  }
+  const gambarLama = gambar;
+  gambar = function(){ gambarLama(); infoGuru(); };
+  $('saringCabang').onchange = gambar;
+  $('saringPengajar').onchange = gambar;
+  $('cariJadwal').oninput = gambar;
+
+  /* ---------- Dropdown pengajar yang bisa dicari ---------- */
+  function bisaDicari(id){
+    const sel = $(id);
+    const bungkus = document.createElement('div');
+    const input = document.createElement('input');
+    const daftar = document.createElement('ul');
+    bungkus.className = 'pilih-cari';
+    input.autocomplete = 'off';
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-label', 'Cari dan pilih pengajar');
+    daftar.setAttribute('role', 'listbox');
+    daftar.hidden = true;
+    sel.after(bungkus);
+    bungkus.append(input, daftar);
+    const wajib = sel.required;
+    sel.required = false;
+    input.required = wajib;
+    let sorot = 0;
+
+    function selaraskan(){
+      const o = sel.options[sel.selectedIndex];
+      input.value = o && o.value ? o.text : '';
+      input.placeholder = (sel.options[0] ? sel.options[0].text : 'Pilih') + ' (ketik untuk cari)';
+      bungkus.classList.toggle('sembunyi', sel.classList.contains('sembunyi'));
+    }
+    function isiDaftar(kata){
+      const q = kata.trim().toLowerCase();
+      const cocok = [...sel.options].filter(o => !q || (o.value && o.text.toLowerCase().includes(q)));
+      sorot = 0;
+      daftar.innerHTML = cocok.map((o, i) => '<li role="option" data-nilai="' + esc(o.value) + '"' + (i ? '' : ' class="sorot"') + '>' + esc(o.text) + '</li>').join('') ||
+        '<li>Tidak ditemukan</li>';
+      daftar.hidden = false;
+    }
+    function tutup(){ daftar.hidden = true; selaraskan(); }
+    function pilih(nilai){
+      sel.value = nilai;
+      tutup();
+      sel.dispatchEvent(new Event('change'));
+    }
+
+    input.onfocus = () => { input.select(); isiDaftar(''); };
+    input.onclick = () => { if (daftar.hidden) isiDaftar(''); };
+    input.oninput = () => isiDaftar(input.value);
+    input.onblur = tutup;
+    input.onkeydown = e => {
+      const li = [...daftar.querySelectorAll('li[data-nilai]')];
+      if (e.key === 'Escape') tutup();
+      if (daftar.hidden || !li.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        sorot = (sorot + (e.key === 'ArrowDown' ? 1 : -1) + li.length) % li.length;
+        li.forEach((x, i) => x.classList.toggle('sorot', i === sorot));
+        li[sorot].scrollIntoView({block: 'nearest'});
+      }
+      if (e.key === 'Enter') { e.preventDefault(); pilih(li[sorot].dataset.nilai); }
+    };
+    daftar.onmousedown = e => e.preventDefault(); // agar kolom tidak kehilangan fokus sebelum klik
+    daftar.onclick = e => { const li = e.target.closest('li[data-nilai]'); if (li) { pilih(li.dataset.nilai); input.blur(); } };
+
+    // ikut berubah saat aplikasi mengganti nilai, pilihan, atau mengosongkan formulir
+    const asli = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(sel, 'value', {
+      get(){ return asli.get.call(sel); },
+      set(v){ asli.set.call(sel, v); selaraskan(); }
+    });
+    new MutationObserver(selaraskan).observe(sel, {childList: true, attributes: true, attributeFilter: ['class']});
+    if (sel.form) sel.form.addEventListener('reset', () => setTimeout(selaraskan));
+    sel.style.setProperty('display', 'none', 'important');
+    selaraskan();
+  }
+  ['saringPengajar', 'jUser'].forEach(bisaDicari);
 })();
 </script>
 </body>
