@@ -686,15 +686,12 @@ async function kirimJadwal(username){
   const sesi = data.jadwal.filter(j => j.username === username && j.tanggal.startsWith(kunciBulan()))
     .sort((a, b) => (a.tanggal + a.jam_mulai).localeCompare(b.tanggal + b.jam_mulai));
   if (!sesi.length) { pesan(p.nama + ' belum punya jadwal pada ' + bulan + '. Pilih bulan lain di Kelola Jadwal.', true); return; }
-  const rincian = sesi.map((j, i) => (i + 1) + '. ' + tglPanjang(j.tanggal) + ', ' + j.jam_mulai + '-' + j.jam_selesai + ', ' +
-    [j.mapel, j.kelas].filter(Boolean).join(' ') + ', ' + j.cabang.replace('Neutron Yogyakarta', 'NY')).join('\n');
   const teks = salam() + ' ' + p.nama + ',\n\nKami informasikan *Surat Tugas Jadwal Mengajar* selama bulan ' + bulan +
-    '. Mohon bisa diperhatikan dan dicermati.\n\nMata Pelajaran: ' + (p.mapel || '-') + '\nJumlah Sesi: ' + sesi.length + ' sesi\n\n' +
-    rincian + '\n\nTerima kasih.';
+    '. Mohon bisa diperhatikan dan dicermati.\nRincian jadwal dapat dilihat pada file PDF yang kami kirimkan.\n\nMata Pelajaran: ' + (p.mapel || '-') + '\nJumlah Sesi: ' + sesi.length + ' sesi\n\nTerima kasih.';
   const tujuan = 'https://wa.me/' + nomorWa(p.noWa) + '?text=' + encodeURIComponent(teks);
   await tanya({
     ikon: '\uD83D\uDCAC', judul: 'Kirim info surat tugas', nada: 'success', ya: 'Buka WhatsApp',
-    isi: 'Info jadwal mengajar bulan <b>' + bulan + '</b> (' + sesi.length + ' sesi) akan disiapkan untuk <b>' + esc(p.nama) + '</b> (' + esc(p.noWa) + '). Anda tinggal menekan kirim di WhatsApp.',
+    isi: 'Info jadwal mengajar bulan <b>' + bulan + '</b> (' + sesi.length + ' sesi) akan disiapkan untuk <b>' + esc(p.nama) + '</b> (' + esc(p.noWa) + '). Setelah WhatsApp terbuka, kirim pesannya lalu <b>lampirkan file PDF</b> surat tugas.',
     saatYa: () => window.open(tujuan, '_blank', 'noopener')
   });
 }
