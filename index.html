@@ -298,7 +298,7 @@ small{font-size:smaller}
     <div class="baris tanpa-cetak sembunyi" id="tabAdmin" style="margin-bottom:12px">
 <div class="bar-tab">      <button class="tab aktif" data-tab="jadwal">Kelola Jadwal</button>
       <button class="tab" data-tab="pengajar">Data Pengajar</button>
-      <button class="tab" data-tab="kirim">Kirim Akun WA</button></div>
+      <button class="tab" data-tab="kirim">Kirim WA</button></div>
     </div>
 
     <div id="isiJadwal">
@@ -399,7 +399,7 @@ small{font-size:smaller}
           <b>Daftar pengajar</b>
           <input id="cariPengajar" type="search" class="cari" placeholder="Cari nama, username, mapel..." aria-label="Cari pengajar">
         </div>
-        <p class="petunjuk" style="margin-top:0">Klik nama pengajar untuk mengirim username dan password ke WhatsApp-nya.</p>
+        <p class="petunjuk" style="margin-top:0">Klik nama atau nomor WhatsApp pengajar untuk mengirim surat tugas jadwal mengajar. Username dan password dikirim lewat menu <b>Kirim WA</b>.</p>
         <table>
           <thead><tr><th>Nama</th><th>Username</th><th>ID Identitas</th><th>Mapel</th><th>WhatsApp</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody id="tbPengajar"></tbody>
@@ -409,8 +409,8 @@ small{font-size:smaller}
 
     <div id="isiKirim" class="sembunyi">
       <div class="kartu gulir">
-        <h3>Kirim Akun ke WhatsApp Pengajar</h3>
-        <p class="petunjuk">Tombol <b>Kirim WhatsApp</b> membuka WhatsApp dengan pesan siap kirim berisi link aplikasi, username, password, dan ID identitas pengajar. Anda tinggal menekan kirim di WhatsApp. Nomor WhatsApp diisi di menu <b>Data Pengajar</b> atau di kolom <b>noWa</b> pada sheet Pengguna.</p>
+        <h3>Kirim Surat Tugas &amp; Akun ke WhatsApp Pengajar</h3>
+        <p class="petunjuk">Tombol <b>Kirim Surat Tugas</b> menyiapkan info jadwal mengajar pada bulan yang dibuka di <b>Kelola Jadwal</b>. Tombol <b>Kirim Akun</b> membuka WhatsApp dengan pesan siap kirim berisi link aplikasi, username, password, dan ID identitas pengajar. Anda tinggal menekan kirim di WhatsApp. Nomor WhatsApp diisi di menu <b>Data Pengajar</b> atau di kolom <b>noWa</b> pada sheet Pengguna.</p>
         <div class="baris" style="margin-bottom:10px">
           <input id="cariKirim" type="search" class="cari" placeholder="Cari nama pengajar..." aria-label="Cari pengajar">
         </div>
@@ -632,7 +632,7 @@ function gambarTabel(list){
 }
 
 const namaGuru = (nama, username) => username
-  ? '<a href="#" class="nama-guru" data-kirim="' + esc(username) + '" title="Klik untuk kirim username dan password lewat WhatsApp">' + esc(nama) + '</a>'
+  ? '<a href="#" class="nama-guru" data-wajadwal="' + esc(username) + '" title="Klik untuk kirim surat tugas jadwal mengajar lewat WhatsApp">' + esc(nama) + '</a>'
   : esc(nama);
 const cocokCari = (p, q) => !q || [p.nama, p.username, p.mapel, p.idIdentitas].some(v => String(v || '').toLowerCase().includes(q));
 const adaWa = p => nomorWa(p.noWa)
@@ -654,7 +654,8 @@ function gambarKirim(){
   const q = $('cariKirim').value.trim().toLowerCase();
   $('tbKirim').innerHTML = data.pengajar.filter(p => cocokCari(p, q)).map(p =>
     '<tr><td>' + esc(p.nama) + '</td><td class="kol-opsi">' + esc(p.mapel) + '</td><td class="kol-opsi">' + esc(p.username) + '</td><td>' + adaWa(p) + '</td>' +
-    '<td><button class="kecil wa" data-kirim="' + esc(p.username) + '">Kirim WhatsApp</button></td></tr>'
+    '<td><button class="kecil wa" data-wajadwal="' + esc(p.username) + '">Kirim Surat Tugas</button> ' +
+    '<button class="polos kecil" data-kirim="' + esc(p.username) + '">Kirim Akun</button></td></tr>'
   ).join('') || '<tr><td colspan="5">Tidak ada pengajar yang cocok.</td></tr>';
 }
 
@@ -675,7 +676,12 @@ function salam(waktu = new Date()){
 /* Klik nomor WhatsApp: info surat tugas jadwal mengajar pada bulan yang sedang dibuka. */
 async function kirimJadwal(username){
   const p = data.pengajar.find(x => x.username === username);
-  if (!p || !nomorWa(p.noWa)) return;
+  if (!p) return;
+  if (!nomorWa(p.noWa)) {
+    pesan('Nomor WhatsApp ' + p.nama + ' belum diisi atau tidak valid. Lengkapi dulu di sini.', true);
+    bukaTab('pengajar'); ubahPengajar(username);
+    return;
+  }
   const bulan = BULAN[periode.getMonth()] + ' ' + periode.getFullYear();
   const sesi = data.jadwal.filter(j => j.username === username && j.tanggal.startsWith(kunciBulan()))
     .sort((a, b) => (a.tanggal + a.jam_mulai).localeCompare(b.tanggal + b.jam_mulai));
@@ -684,7 +690,7 @@ async function kirimJadwal(username){
     [j.mapel, j.kelas].filter(Boolean).join(' ') + ', ' + j.cabang.replace('Neutron Yogyakarta', 'NY')).join('\n');
   const teks = salam() + ' ' + p.nama + ',\n\nKami informasikan *Surat Tugas Jadwal Mengajar* selama bulan ' + bulan +
     '. Mohon bisa diperhatikan dan dicermati.\n\nMata Pelajaran: ' + (p.mapel || '-') + '\nJumlah Sesi: ' + sesi.length + ' sesi\n\n' +
-    rincian + '\n\nTerima kasih 🙏';
+    rincian + '\n\nTerima kasih.';
   const tujuan = 'https://wa.me/' + nomorWa(p.noWa) + '?text=' + encodeURIComponent(teks);
   await tanya({
     ikon: '\uD83D\uDCAC', judul: 'Kirim info surat tugas', nada: 'success', ya: 'Buka WhatsApp',
@@ -720,7 +726,7 @@ async function kirimAkun(username){
     const link = location.origin + location.pathname;
     const teks = salam() + ' ' + k.nama + ',\n\nBerikut akun Sistem Rekap Sesi Pengajar & Jadwal Bulanan Neutron Yogyakarta - Utara 2:\n\n' +
       'Link: ' + link + '\nUsername: ' + k.username + '\nPassword: ' + k.password + '\nID Identitas: ' + k.idIdentitas + '\n\n' +
-      'Mohon segera ganti password lewat menu Ganti Password setelah login, dan jangan bagikan ke orang lain. Terima kasih 🙏';
+      'Mohon segera ganti password lewat menu Ganti Password setelah login, dan jangan bagikan ke orang lain. Terima kasih.';
     const tujuan = 'https://wa.me/' + k.noWa + '?text=' + encodeURIComponent(teks);
     if (jendela) { try { jendela.opener = null; } catch (e) {} jendela.location.href = tujuan; }
     else location.href = tujuan;
