@@ -636,7 +636,7 @@ const namaGuru = (nama, username) => username
   : esc(nama);
 const cocokCari = (p, q) => !q || [p.nama, p.username, p.mapel, p.idIdentitas].some(v => String(v || '').toLowerCase().includes(q));
 const adaWa = p => nomorWa(p.noWa)
-  ? esc(p.noWa)
+  ? '<a href="#" class="nama-guru" data-wajadwal="' + esc(p.username) + '" title="Klik untuk kirim info surat tugas jadwal mengajar">' + esc(p.noWa) + '</a>'
   : '<span class="tanpa-wa">belum diisi</span>';
 
 function gambarPengajar(){
@@ -666,6 +666,39 @@ function nomorWa(v){
   return /^62\d{8,13}$/.test(n) ? n : '';
 }
 
+/* Salam mengikuti jam perangkat saat pesan dibuat */
+function salam(waktu = new Date()){
+  const j = waktu.getHours();
+  return 'Selamat ' + (j >= 4 && j < 11 ? 'pagi' : j >= 11 && j < 15 ? 'siang' : j >= 15 && j < 18 ? 'sore' : 'malam');
+}
+
+/* Klik nomor WhatsApp: info surat tugas jadwal mengajar pada bulan yang sedang dibuka. */
+async function kirimJadwal(username){
+  const p = data.pengajar.find(x => x.username === username);
+  if (!p || !nomorWa(p.noWa)) return;
+  const bulan = BULAN[periode.getMonth()] + ' ' + periode.getFullYear();
+  const sesi = data.jadwal.filter(j => j.username === username && j.tanggal.startsWith(kunciBulan()))
+    .sort((a, b) => (a.tanggal + a.jam_mulai).localeCompare(b.tanggal + b.jam_mulai));
+  if (!sesi.length) { pesan(p.nama + ' belum punya jadwal pada ' + bulan + '. Pilih bulan lain di Kelola Jadwal.', true); return; }
+  const rincian = sesi.map((j, i) => (i + 1) + '. ' + tglPanjang(j.tanggal) + ', ' + j.jam_mulai + '-' + j.jam_selesai + ', ' +
+    [j.mapel, j.kelas].filter(Boolean).join(' ') + ', ' + j.cabang.replace('Neutron Yogyakarta', 'NY')).join('\n');
+  const teks = salam() + ' ' + p.nama + ',\n\nKami informasikan *Surat Tugas Jadwal Mengajar* selama bulan ' + bulan +
+    '. Mohon bisa diperhatikan dan dicermati.\n\nMata Pelajaran: ' + (p.mapel || '-') + '\nJumlah Sesi: ' + sesi.length + ' sesi\n\n' +
+    rincian + '\n\nTerima kasih 🙏';
+  const tujuan = 'https://wa.me/' + nomorWa(p.noWa) + '?text=' + encodeURIComponent(teks);
+  await tanya({
+    ikon: '\uD83D\uDCAC', judul: 'Kirim info surat tugas', nada: 'success', ya: 'Buka WhatsApp',
+    isi: 'Info jadwal mengajar bulan <b>' + bulan + '</b> (' + sesi.length + ' sesi) akan disiapkan untuk <b>' + esc(p.nama) + '</b> (' + esc(p.noWa) + '). Anda tinggal menekan kirim di WhatsApp.',
+    saatYa: () => window.open(tujuan, '_blank', 'noopener')
+  });
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-wajadwal]');
+  if (!el) return;
+  e.preventDefault();
+  kirimJadwal(el.dataset.wajadwal);
+});
+
 /* Kirim username dan password lewat WhatsApp (tautan wa.me). Password diambil dari server hanya saat diklik. */
 async function kirimAkun(username){
   const p = data.pengajar.find(x => x.username === username);
@@ -685,7 +718,7 @@ async function kirimAkun(username){
   try {
     const k = await server('ambilKredensial', token, username);
     const link = location.origin + location.pathname;
-    const teks = 'Assalamualaikum ' + k.nama + ',\n\nBerikut akun Sistem Rekap Sesi Pengajar & Jadwal Bulanan Neutron Yogyakarta - Utara 2:\n\n' +
+    const teks = salam() + ' ' + k.nama + ',\n\nBerikut akun Sistem Rekap Sesi Pengajar & Jadwal Bulanan Neutron Yogyakarta - Utara 2:\n\n' +
       'Link: ' + link + '\nUsername: ' + k.username + '\nPassword: ' + k.password + '\nID Identitas: ' + k.idIdentitas + '\n\n' +
       'Mohon segera ganti password lewat menu Ganti Password setelah login, dan jangan bagikan ke orang lain. Terima kasih 🙏';
     const tujuan = 'https://wa.me/' + k.noWa + '?text=' + encodeURIComponent(teks);
