@@ -984,6 +984,8 @@ if (token) muat();
     #areaCetak .surat table{width:auto;table-layout:auto;margin:0 0 12px}
     #areaCetak .surat td{border:0;height:auto;font-size:12pt;line-height:1.5;padding:0 8px 0 0}
     #areaCetak .surat p{margin:0 0 10px;text-align:justify}
+    #areaCetak .catatan{font-size:11pt;line-height:1.45;margin:0 0 10px;break-inside:avoid;page-break-inside:avoid}
+    #areaCetak .catatan ol{margin:4px 0 0;padding-left:22px}
     #areaCetak .ttd{margin:24px 0 0 auto;width:68mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
     #areaCetak .ttd .ruang{height:26mm}
     #areaCetak .ttd .nama{font-weight:700;text-decoration:underline}
@@ -1017,8 +1019,7 @@ if (token) muat();
     const baris = (k, v) => '<tr><td>' + k + '</td><td>:</td><td>' + v + '</td></tr>';
     return '<div class="surat">' +
       '<div class="kop-surat"><img src="' + LOGO_URL + '" alt="Logo"><div>Pendidikan Neutron Yogyakarta<br>Utara 2</div></div>' +
-      '<table>' + baris('Nomor', esc(info.nomor || '......................')) +
-        baris('Lampiran', 'Jadwal mengajar (kalender)') +
+      '<table>' + baris('Lampiran', 'Jadwal mengajar (kalender)') +
         baris('Perihal', '<b>Jadwal Mengajar Bulan ' + periodeTeks + '</b>') + '</table>' +
       '<p>Kepada Yth.<br><b>' + esc(nama) + '</b><br>' +
         'Pengajar ' + esc(mapel || '-') + '<br>di tempat</p>' +
@@ -1027,7 +1028,14 @@ if (token) muat();
         ' untuk bulan ' + periodeTeks + ' dengan rincian sebagai berikut:</p>' +
       '<table>' + baris('Nama Pengajar', esc(nama)) + baris('Mata Pelajaran', esc(mapel || '-')) +
         baris('Jumlah Sesi', sesi.length + ' sesi') + baris('Jumlah Jam', totalJam(sesi) + ' jam') + '</table>' +
-      '<p>Rincian hari, jam, kelas, dan lokasi mengajar terdapat pada lampiran surat ini. Mohon Bapak/Ibu hadir tepat waktu sesuai jadwal. Apabila berhalangan, mohon segera menghubungi admin.</p>' +
+      '<p>Rincian hari, jam, kelas, dan lokasi mengajar terdapat pada lampiran surat ini.</p>' +
+      '<div class="catatan"><b>CATATAN TAMBAHAN :</b><ol>' + [
+        'Dimohon hadir 30 menit sebelum Bimbingan dimulai, serta mengisi jam kehadiran yang telah disediakan.',
+        'Jika berhalangan hadir, harap konfirmasi cabang 1-2 hari sebelumnya.',
+        'Apabila menghendaki ijin, dimohon menyampaikan ijin kepada Kepala Cabang &amp; konfirmasi ke Bagian Pendidikan / Bagian Koordinator Jadwal.',
+        'Agenda Bulanan pengajar dapat berubah sewaktu-waktu selama Pekan PTS, PAS / Agenda Sekolah.',
+        'Cabang WAJIB mengkonfirmasi kembali kehadiran Tentor H-1 memastikan bisa mengajar.'
+      ].map(t => '<li>' + t + '</li>').join('') + '</ol></div>' +
       '<p>Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>' +
       '<div class="ttd">Yogyakarta, ' + info.tanggal + '<br>Mengetahui,<div class="ruang"></div>' +
         '<div class="nama">' + esc(info.penanda) + '</div><div>' + esc(info.jabatan) + '</div></div>' +
@@ -1088,12 +1096,10 @@ if (token) muat();
       ikon: '\uD83D\uDDA8\uFE0F', judul: 'Cetak surat jadwal (PDF)', ya: 'Cetak',
       isi: 'Setiap pengajar mendapat surat dan lampiran kalender. Pilih <b>Simpan sebagai PDF</b> di jendela cetak.' +
         kolom('cNama', 'Nama penanda tangan', data.user.nama, 'Nama lengkap') +
-        kolom('cJabatan', 'Jabatan', 'Admin', 'mis. Koordinator') +
-        kolom('cNomor', 'Nomor surat (boleh kosong)', '', 'mis. 012/NY-U2/XII/2026'),
+        kolom('cJabatan', 'Jabatan', 'Admin', 'mis. Koordinator'),
       saatYa: () => ({
         penanda: bacaKolom('cNama', data.user.nama),
-        jabatan: bacaKolom('cJabatan', 'Admin'),
-        nomor: bacaKolom('cNomor', '')
+        jabatan: bacaKolom('cJabatan', 'Admin')
       })
     });
     if (!pilih) return;
