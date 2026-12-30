@@ -941,5 +941,134 @@ if (token) muat();
   if (window.MutationObserver && tab) new MutationObserver(atur).observe(tab, {attributes:true, attributeFilter:['class']});
 })();
 </script>
+<!-- ===== CETAK PDF KALENDER (ADMIN) - tempel tepat sebelum </body> ===== -->
+<style>
+  #areaCetak{display:none}
+  @media print{
+    body.cetak-kal>*:not(#areaCetak){display:none!important}
+    body.cetak-kal{min-height:0}
+    body.cetak-kal #areaCetak{display:block!important}
+    #areaCetak *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #areaCetak .lembar{break-after:page;page-break-after:always}
+    #areaCetak .lembar:last-child{break-after:auto;page-break-after:auto}
+    #areaCetak table{width:100%;table-layout:fixed;border-collapse:collapse}
+    #areaCetak thead{display:table-header-group}
+    #areaCetak tr{break-inside:avoid;page-break-inside:avoid}
+    #areaCetak th,#areaCetak td{border:1px solid #9aa0aa;padding:3px;vertical-align:top;background:#fff}
+    #areaCetak th.kop{border:0;border-bottom:3px solid #c8102e;padding:0 0 5px;color:#23272f}
+    #areaCetak .isi-kop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    #areaCetak .kop img{height:34px}
+    #areaCetak .kop h2{font-size:16px;color:#7a0a1d}
+    #areaCetak .kop div{font-size:12px;font-weight:600}
+    #areaCetak .kanan{text-align:right}
+    #areaCetak th.hr{background:#383d46;color:#fff;text-align:center;font-size:11px}
+    #areaCetak td{height:24mm;font-size:9px;line-height:1.25}
+    #areaCetak td.kosong{background:#eef0f3}
+    #areaCetak .tgl{font-size:11px;font-weight:700}
+    #areaCetak .ks{border-radius:4px;padding:2px 4px;margin-top:2px;overflow-wrap:anywhere}
+    #areaCetak .kaki{text-align:right;font-size:9px;color:#555;margin-top:4px}
+  }
+</style>
+<script>
+(function(){
+  const judulAsli = document.title;
+
+  function lembarKalender(sesi, nama, mapel){
+    const y = periode.getFullYear(), m = periode.getMonth();
+    const akhir = new Date(y, m + 1, 0).getDate();
+    const geser = (new Date(y, m, 1).getDay() + 6) % 7; // minggu dimulai Senin
+    const gabungan = !nama;
+    const sel = [];
+    for (let i = 0; i < geser; i++) sel.push('<td class="kosong"></td>');
+    for (let d = 1; d <= akhir; d++) {
+      const iso = y + '-' + dua(m + 1) + '-' + dua(d);
+      const isi = sesi.filter(j => j.tanggal === iso)
+        .sort((a, b) => a.jam_mulai.localeCompare(b.jam_mulai))
+        .map(j => '<div class="ks ' + warna(j.cabang) + '"><b>' + esc(j.jam_mulai) + '-' + esc(j.jam_selesai) + '</b>' +
+          (gabungan ? '<br><b>' + esc(j.nama) + '</b>' : '') +
+          '<br>' + esc([j.mapel, j.kelas].filter(Boolean).join(' - ')) +
+          '<br>' + esc(j.cabang.replace('Neutron Yogyakarta', 'NY')) + '</div>').join('');
+      sel.push('<td><span class="tgl">' + d + '</span>' + isi + '</td>');
+    }
+    while (sel.length % 7) sel.push('<td class="kosong"></td>');
+    let baris = '';
+    for (let i = 0; i < sel.length; i += 7) baris += '<tr>' + sel.slice(i, i + 7).join('') + '</tr>';
+
+    const jam = sesi.reduce((a, j) => {
+      const mnt = t => +t.slice(0,2) * 60 + +t.slice(3,5);
+      return a + mnt(j.jam_selesai) - mnt(j.jam_mulai);
+    }, 0) / 60;
+
+    return '<div class="lembar"><table><thead>' +
+      '<tr><th class="kop" colspan="7"><div class="isi-kop">' +
+        '<img src="' + LOGO_URL + '" alt="Logo">' +
+        '<div style="flex:1"><h2>Jadwal Mengajar ' + BULAN[m] + ' ' + y + '</h2>' +
+          (gabungan ? '<div>Semua Pengajar</div>'
+                    : '<div>Nama Pengajar: ' + esc(nama) + '</div><div>Mata Pelajaran: ' + esc(mapel || '-') + '</div>') +
+        '</div>' +
+        '<div class="kanan">Total: ' + sesi.length + ' sesi<br>' + (+jam.toFixed(1)).toLocaleString('id-ID') + ' jam</div>' +
+      '</div></th></tr>' +
+      '<tr>' + ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map(h => '<th class="hr">' + h + '</th>').join('') + '</tr>' +
+      '</thead><tbody>' + baris + '</tbody></table>' +
+      '<div class="kaki">© Pendidikan Neutron Yogyakarta • Utara 2</div></div>';
+  }
+
+  function bersihkan(){
+    document.body.classList.remove('cetak-kal');
+    document.title = judulAsli;
+    ['areaCetak', 'gayaHalaman'].forEach(id => { const el = $(id); if (el) el.remove(); });
+  }
+
+  async function cetakKalender(){
+    const list = tersaring(); // mengikuti saringan cabang, pengajar, dan pencarian
+    if (!list.length) { pesan('Tidak ada jadwal untuk dicetak pada bulan ini.', true); return; }
+
+    const pilih = await tanya({
+      ikon: '\uD83D\uDDA8\uFE0F', judul: 'Cetak kalender PDF', ya: 'Cetak',
+      isi: 'Secara bawaan, setiap pengajar dicetak pada halaman kalender sendiri. Pilih <b>Simpan sebagai PDF</b> di jendela cetak.',
+      centang: 'Gabungkan semua pengajar dalam satu kalender'
+    });
+    if (!pilih) return;
+
+    bersihkan();
+    let isi;
+    if (pilih.centang) isi = lembarKalender(list, '', '');
+    else {
+      const grup = new Map();
+      list.forEach(j => {
+        const k = j.username || j.nama;
+        if (!grup.has(k)) grup.set(k, []);
+        grup.get(k).push(j);
+      });
+      isi = [...grup.entries()]
+        .sort((a, b) => String(a[1][0].nama).localeCompare(String(b[1][0].nama)))
+        .map(([k, sesi]) => {
+          const p = data.pengajar.find(x => x.username === k) || {};
+          const mapel = p.mapel || [...new Set(sesi.map(j => j.mapel).filter(Boolean))].join(', ');
+          return lembarKalender(sesi, p.nama || sesi[0].nama, mapel);
+        }).join('');
+    }
+
+    const area = document.createElement('div');
+    area.id = 'areaCetak';
+    area.innerHTML = isi;
+    document.body.appendChild(area);
+
+    const gaya = document.createElement('style');
+    gaya.id = 'gayaHalaman';
+    gaya.textContent = '@page{size:A4 landscape;margin:8mm}';
+    document.head.appendChild(gaya);
+
+    document.body.classList.add('cetak-kal');
+    document.title = 'Jadwal Mengajar ' + BULAN[periode.getMonth()] + ' ' + periode.getFullYear(); // nama file PDF
+    await Promise.all([...area.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+    window.print();
+    // dibersihkan saat halaman disentuh lagi (aman untuk HP yang memproses cetak belakangan)
+    setTimeout(() => document.addEventListener('pointerdown', bersihkan, {once: true}), 500);
+  }
+
+  $('bCetak').onclick = () => data && data.user.role === 'admin' ? cetakKalender() : window.print();
+})();
+</script>
 </body>
 </html>
