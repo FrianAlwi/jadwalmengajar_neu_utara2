@@ -492,10 +492,15 @@ function tanya(o){
 }
 
 /* Pemanggil fungsi server */
+let diam = false; // true: permintaan berjalan di latar belakang
 function server(fungsi, ...arg){
-  tampil('memuat', true);
-  document.querySelectorAll('form button').forEach(b => b.disabled = true);
-  const selesai = () => { tampil('memuat', false); document.querySelectorAll('form button').forEach(b => b.disabled = false); };
+  const senyap = diam;
+  diam = false;
+  if (!senyap) {
+    tampil('memuat', true);
+    document.querySelectorAll('form button').forEach(b => b.disabled = true);
+  }
+  const selesai = () => { if (senyap) return; tampil('memuat', false); document.querySelectorAll('form button').forEach(b => b.disabled = false); };
   return fetch(API_URL, {
     method: 'POST',
     headers: {'Content-Type': 'text/plain;charset=utf-8'}, // text/plain: tanpa preflight CORS
@@ -533,15 +538,37 @@ function keLogin(){
   document.documentElement.classList.remove('pulih');
   try { sessionStorage.removeItem('posisi'); } catch(e){}
   posisiAwal = null;
+  hapusSimpanan();
   simpanToken(''); data = null;
   tampil('hlmApp', false); tampil('hlmLogin', true);
   $('lPass').value = '';
 }
 
-async function muat(){
-  const bulan = kunciBulan();
+/* Simpanan data per bulan di tab ini: ditampilkan seketika, lalu diperbarui dari server */
+let urutanMuat = 0;
+function bacaSimpanan(bulan){
+  try { return JSON.parse(sessionStorage.getItem('data:' + bulan)); } catch(e){ return null; }
+}
+function tulisSimpanan(bulan, isi){
+  try { sessionStorage.setItem('data:' + bulan, JSON.stringify(isi)); } catch(e){}
+}
+function hapusSimpanan(){
+  try { Object.keys(sessionStorage).filter(k => k.startsWith('data:')).forEach(k => sessionStorage.removeItem(k)); } catch(e){}
+}
+
+/* cepat = true untuk muat ulang halaman dan pindah bulan. Setelah simpan/hapus selalu ambil data baru. */
+async function muat(cepat){
+  const bulan = kunciBulan(), tokenAwal = token, urutan = ++urutanMuat;
+  const simpanan = cepat ? bacaSimpanan(bulan) : null;
+  if (!cepat) hapusSimpanan();
+  if (simpanan) { terapkan(simpanan); diam = true; }
   const hasil = await server('ambilData', token, bulan);
-  if (bulan !== kunciBulan()) return; // pengguna sudah pindah bulan
+  if (urutan !== urutanMuat || tokenAwal !== token || bulan !== kunciBulan()) return; // sudah usang
+  tulisSimpanan(bulan, hasil);
+  terapkan(hasil);
+}
+
+function terapkan(hasil){
   const pertama = !data;
   data = hasil;
   const admin = data.user.role === 'admin';
@@ -811,7 +838,7 @@ function pindah(n){
   periode.setMonth(periode.getMonth() + n);
   resetForm();
   $('judulBulan').textContent = BULAN[periode.getMonth()] + ' ' + periode.getFullYear();
-  muat();
+  muat(true);
 }
 $('bMundur').onclick = () => pindah(-1);
 $('bMaju').onclick = () => pindah(1);
@@ -997,7 +1024,8 @@ try { token = sessionStorage.getItem('token') || ''; } catch(e){}
 if (token) {
   posisiAwal = bacaPosisi();
   if (posisiAwal && /^\d{4}-\d{2}$/.test(posisiAwal.bulan)) periode = new Date(+posisiAwal.bulan.slice(0, 4), +posisiAwal.bulan.slice(5) - 1, 1);
-  muat().catch(() => document.documentElement.classList.remove('pulih')); // gagal memuat: tampilkan login
+  // tunggu seluruh skrip siap; bila gagal memuat, tampilkan login
+  document.addEventListener('DOMContentLoaded', () => muat(true).catch(() => document.documentElement.classList.remove('pulih')));
 }
 /* Navbar, menu admin, dan bar bulan ikut diam saat discroll */
 (function(){
