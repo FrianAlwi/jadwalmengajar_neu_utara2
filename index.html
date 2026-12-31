@@ -238,6 +238,8 @@ small{font-size:smaller}
 </style>
 </head>
 <body>
+<script>try{ if (sessionStorage.getItem('token')) document.documentElement.classList.add('pulih'); }catch(e){}</script>
+<style>html.pulih #hlmLogin{display:none!important}</style>
 <div id="memuat" class="sembunyi" role="status" aria-live="polite"><div class="kotak-muat"><div class="spinner" aria-hidden="true"></div><p><span class="emot pasir" aria-hidden="true">⏳</span> Mohon tunggu sebentar ya! <span class="emot" aria-hidden="true">🙏</span></p></div></div>
 <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3" id="wadahToast"></div>
 
@@ -512,7 +514,25 @@ function server(fungsi, ...arg){
   });
 }
 
+/* Posisi terakhir (bulan, menu, tampilan, saringan, gulir) agar tetap sama setelah halaman dimuat ulang */
+function simpanPosisi(){
+  if (!data) return;
+  try {
+    const tab = document.querySelector('[data-tab].aktif');
+    sessionStorage.setItem('posisi', JSON.stringify({bulan: kunciBulan(), tab: tab && tab.dataset.tab, mode: mode,
+      cabang: $('saringCabang').value, pengajar: $('saringPengajar').value, gulir: window.scrollY}));
+  } catch(e){}
+}
+function bacaPosisi(){
+  try { return JSON.parse(sessionStorage.getItem('posisi')); } catch(e){ return null; }
+}
+let posisiAwal = null;
+window.addEventListener('pagehide', simpanPosisi);
+
 function keLogin(){
+  document.documentElement.classList.remove('pulih');
+  try { sessionStorage.removeItem('posisi'); } catch(e){}
+  posisiAwal = null;
   simpanToken(''); data = null;
   tampil('hlmApp', false); tampil('hlmLogin', true);
   $('lPass').value = '';
@@ -533,6 +553,19 @@ async function muat(){
   if (pertama) { bukaTab('jadwal'); isiPilihan(); resetForm(); resetPengajar(); }
   else isiPilihan();
   gambar();
+  document.documentElement.classList.remove('pulih');
+  if (pertama && posisiAwal) {
+    const p = posisiAwal; posisiAwal = null;
+    if (admin && p.tab) bukaTab(p.tab);
+    const tombol = document.querySelector('[data-mode="' + p.mode + '"]');
+    if (tombol) tombol.click();
+    ['saringCabang', 'saringPengajar'].forEach(id => {
+      const nilai = id === 'saringCabang' ? p.cabang : p.pengajar;
+      if ([...$(id).options].some(o => o.value === nilai)) $(id).value = nilai;
+    });
+    gambar();
+    requestAnimationFrame(() => window.scrollTo(0, p.gulir || 0));
+  }
 }
 
 function isiPilihan(){
@@ -961,7 +994,11 @@ $('fCsv').onchange = e => {
 
 /* Lanjutkan sesi bila halaman dimuat ulang */
 try { token = sessionStorage.getItem('token') || ''; } catch(e){}
-if (token) muat();
+if (token) {
+  posisiAwal = bacaPosisi();
+  if (posisiAwal && /^\d{4}-\d{2}$/.test(posisiAwal.bulan)) periode = new Date(+posisiAwal.bulan.slice(0, 4), +posisiAwal.bulan.slice(5) - 1, 1);
+  muat().catch(() => document.documentElement.classList.remove('pulih')); // gagal memuat: tampilkan login
+}
 /* Navbar, menu admin, dan bar bulan ikut diam saat discroll */
 (function(){
   const h = document.querySelector('header'), tab = $('tabAdmin');
