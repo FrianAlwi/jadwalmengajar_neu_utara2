@@ -980,6 +980,7 @@ if (token) muat();
 <!-- ===== CETAK PDF KALENDER (ADMIN) - tempel tepat sebelum </body> ===== -->
 <style>
   #areaCetak{display:none}
+  #cariJadwal{display:none!important}
   #infoGuru table{width:auto}
   #infoGuru td{border:0;padding:2px 10px 2px 0}
   .pilih-cari{position:relative;width:240px;max-width:100%}
@@ -1024,7 +1025,8 @@ if (token) muat();
     #areaCetak .catatan ol{margin:4px 0 0;padding-left:22px}
     #areaCetak .ttd{margin:24px 0 0 auto;width:68mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
     #areaCetak .ttd .ruang{height:26mm}
-    #areaCetak .ttd .nama{font-weight:700;text-decoration:underline}
+    #areaCetak .ttd .isian{display:flex;align-items:flex-end;gap:6px;text-align:left;margin-top:10px}
+    #areaCetak .ttd .isian span{flex:1;border-bottom:1px dotted #000}
   }
 </style>
 <script>
@@ -1074,7 +1076,7 @@ if (token) muat();
       ].map(t => '<li>' + t + '</li>').join('') + '</ol></div>' +
       '<p>Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>' +
       '<div class="ttd">Yogyakarta, ' + info.tanggal + '<br>Mengetahui,<div class="ruang"></div>' +
-        '<div class="nama">' + esc(info.penanda) + '</div><div>' + esc(info.jabatan) + '</div></div>' +
+        '<div class="isian">Nama: <span></span></div><div class="isian">Jabatan: <span></span></div></div>' +
       '</div>';
   }
 
@@ -1112,7 +1114,7 @@ if (token) muat();
       '</div></th></tr>' +
       '<tr>' + ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map(h => '<th class="hr">' + h + '</th>').join('') + '</tr>' +
       '</thead><tbody>' + baris + '</tbody></table>' +
-      '<div class="kaki">Diekspor oleh ' + esc(info.penanda) + ' pada ' + info.tanggal + ' • © Pendidikan Neutron Yogyakarta • Utara 2</div></div>';
+      '<div class="kaki">Diekspor oleh ' + esc(info.pengekspor) + ' pada ' + info.tanggal + ' • © Pendidikan Neutron Yogyakarta • Utara 2</div></div>';
   }
 
   function bersihkan(){
@@ -1125,21 +1127,12 @@ if (token) muat();
     const list = tersaring(); // mengikuti saringan cabang, pengajar, dan pencarian
     if (!list.length) { pesan('Tidak ada jadwal untuk dicetak pada bulan ini.', true); return; }
 
-    const kolom = (id, label, nilai, contoh) => '<div class="mt-2"><label for="' + id + '">' + label + '</label>' +
-      '<input id="' + id + '" value="' + esc(nilai) + '" placeholder="' + contoh + '"></div>';
-    const bacaKolom = (id, cadangan) => ($(id) ? $(id).value.trim() : '') || cadangan;
     const pilih = await tanya({
       ikon: '\uD83D\uDDA8\uFE0F', judul: 'Cetak surat jadwal (PDF)', ya: 'Cetak',
-      isi: 'Setiap pengajar mendapat surat dan lampiran kalender. Pilih <b>Simpan sebagai PDF</b> di jendela cetak.' +
-        kolom('cNama', 'Nama penanda tangan', data.user.nama, 'Nama lengkap') +
-        kolom('cJabatan', 'Jabatan', 'Admin', 'mis. Koordinator'),
-      saatYa: () => ({
-        penanda: bacaKolom('cNama', data.user.nama),
-        jabatan: bacaKolom('cJabatan', 'Admin')
-      })
+      isi: 'Setiap pengajar mendapat surat dan lampiran kalender. Nama dan jabatan penanda tangan dikosongkan untuk ditulis tangan. Pilih <b>Simpan sebagai PDF</b> di jendela cetak.'
     });
     if (!pilih) return;
-    const info = Object.assign({tanggal: tanggalIndo(new Date())}, pilih.hasil);
+    const info = {tanggal: tanggalIndo(new Date()), pengekspor: data.user.nama};
 
     bersihkan();
     const isi = kelompokGuru(list)
@@ -1190,7 +1183,8 @@ if (token) muat();
   gambar = function(){ gambarLama(); infoGuru(); };
   $('saringCabang').onchange = gambar;
   $('saringPengajar').onchange = gambar;
-  $('cariJadwal').oninput = gambar;
+  $('cariJadwal').value = '';
+  $('cariJadwal').disabled = true; // kolom disembunyikan; cegah terisi otomatis oleh browser
 
   /* ---------- Dropdown pengajar yang bisa dicari ---------- */
   function bisaDicari(id){
