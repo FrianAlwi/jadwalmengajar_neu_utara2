@@ -820,10 +820,11 @@ function bukaTab(nama){
 /* ---------- Event ---------- */
 $('fLogin').onsubmit = async e => {
   e.preventDefault();
-  const h = await server('login', $('lUser').value, $('lPass').value);
-  simpanToken(h.token); data = null;
   periode = new Date(); periode.setDate(1);
-  muat();
+  const h = await server('login', $('lUser').value, $('lPass').value, kunciBulan());
+  simpanToken(h.token); data = null;
+  if (h.data) { urutanMuat++; hapusSimpanan(); tulisSimpanan(kunciBulan(), h.data); terapkan(h.data); } // data sudah ikut saat login
+  else muat();
 };
 $('bKeluar').onclick = () => { server('logout', token); keLogin(); };
 $('bSandi').onclick = () => $('panelSandi').classList.toggle('sembunyi');
