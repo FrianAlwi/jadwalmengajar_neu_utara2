@@ -1045,10 +1045,6 @@ if (token) {
 </script>
 <!-- ===== CETAK PDF KALENDER (ADMIN) - tempel tepat sebelum </body> ===== -->
 <style>
-  #areaCetak{position:absolute;left:-20000px;top:0;text-align:left}
-  #areaCetak *{box-sizing:border-box;animation:none!important;transition:none!important}
-  #areaCetak th{border-radius:0!important;position:static!important;box-shadow:none!important;letter-spacing:normal;text-transform:none}
-  #areaCetak p{padding:0}
   #cariJadwal{display:none!important}
   #infoGuru table{width:auto}
   #infoGuru td{border:0;padding:2px 10px 2px 0}
@@ -1059,35 +1055,6 @@ if (token) {
   .pilih-cari li.sorot,.pilih-cari li:hover{background:var(--merah-muda);color:var(--merah-tua)}
   #fJadwal .pilih-cari{width:100%}
   @media(max-width:600px){.pilih-cari{width:100%;flex:1 1 100%}}
-  #areaCetak table{width:100%;table-layout:fixed;border-collapse:collapse}
-  #areaCetak th,#areaCetak td{border:1px solid #9aa0aa;padding:3px;vertical-align:top;background:#fff}
-  #areaCetak th.kop{border:0;border-bottom:3px solid #c8102e;padding:0 0 5px;color:#23272f}
-  #areaCetak .isi-kop{display:flex;justify-content:space-between;align-items:center;gap:12px}
-  #areaCetak .kop img{height:34px}
-  #areaCetak .kop h2{font-size:16px;color:#7a0a1d}
-  #areaCetak .kop div{font-size:12px;font-weight:600}
-  #areaCetak .kanan{text-align:right}
-  #areaCetak th.hr{background:#383d46;color:#fff;text-align:center;font-size:11px}
-  #areaCetak td{height:24mm;font-size:9px;line-height:1.25}
-  #areaCetak td.kosong{background:#eef0f3}
-  #areaCetak .tgl{font-size:11px;font-weight:700}
-  #areaCetak .ks{border-radius:4px;padding:2px 4px;margin-top:2px;overflow-wrap:anywhere}
-  #areaCetak .kaki{text-align:right;font-size:9px;color:#555;margin-top:4px}
-  #areaCetak .surat .kop-surat{display:flex;align-items:center;gap:14px;border-bottom:3px double #7a0a1d;padding-bottom:8px;margin-bottom:16px}
-  #areaCetak .surat .kop-surat img{height:44px}
-  #areaCetak .surat .kop-surat div{flex:1;text-align:right;font-weight:700;color:#7a0a1d}
-  #areaCetak .surat table{width:auto;table-layout:auto;margin:0 0 12px}
-  #areaCetak .surat td{border:0;height:auto;font-size:12pt;line-height:1.5;padding:0 8px 0 0}
-  #areaCetak .surat p{margin:0 0 10px;text-align:left}
-  #areaCetak .catatan{font-size:11pt;line-height:1.45;margin:0 0 10px}
-  #areaCetak .catatan ol{margin:4px 0 0;padding-left:22px}
-  #areaCetak .ttd{margin:24px 0 0 auto;width:68mm;text-align:center}
-  #areaCetak .ttd .ruang{height:26mm}
-  #areaCetak .ttd .nama{font-weight:700;text-decoration:underline}
-  #areaCetak .ttd .isian{display:flex;align-items:flex-end;gap:6px;text-align:left;margin-top:10px}
-  #areaCetak .ttd .isian span{flex:1;border-bottom:1px dotted #000}
-  #areaCetak .surat{box-sizing:border-box;width:794px;min-height:1123px;padding:68px;background:#fff}
-  #areaCetak .lembar{box-sizing:border-box;width:1123px;padding:30px;background:#fff;color:#23272f}
 </style>
 <script>
 (function(){
@@ -1111,113 +1078,191 @@ if (token) {
     }).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
   }
 
-  function lembarSurat(sesi, nama, mapel, info){
-    const periodeTeks = BULAN[periode.getMonth()] + ' ' + periode.getFullYear();
-    const baris = (k, v) => '<tr><td>' + k + '</td><td>:</td><td>' + v + '</td></tr>';
-    return '<div class="surat">' +
-      '<div class="kop-surat"><img src="' + LOGO_URL + '" alt="Logo"><div>Pendidikan Neutron Yogyakarta<br>Utara 2</div></div>' +
-      '<table>' + baris('Lampiran', 'Jadwal mengajar (kalender)') +
-        baris('Perihal', '<b>Jadwal Mengajar Bulan ' + periodeTeks + '</b>') + '</table>' +
-      '<p>Kepada Yth.<br><b>' + esc(nama) + '</b><br>' +
-        'Pengajar ' + esc(mapel || '-') + '<br>di tempat</p>' +
-      '<p>Dengan hormat,</p>' +
-      '<p>Bersama surat ini kami sampaikan jadwal mengajar ' + 'Bapak/Ibu' +
-        ' untuk bulan ' + periodeTeks + ' dengan rincian sebagai berikut:</p>' +
-      '<table>' + baris('Nama Pengajar', esc(nama)) + baris('Mata Pelajaran', esc(mapel || '-')) +
-        baris('Jumlah Sesi', sesi.length + ' sesi') + baris('Jumlah Jam', totalJam(sesi) + ' jam') + '</table>' +
-      '<p>Rincian hari, jam, kelas, dan lokasi mengajar terdapat pada lampiran surat ini.</p>' +
-      '<div class="catatan"><b>CATATAN TAMBAHAN :</b><ol>' + [
-        'Dimohon hadir 30 menit sebelum Bimbingan dimulai, serta mengisi jam kehadiran yang telah disediakan.',
-        'Jika berhalangan hadir, harap konfirmasi cabang 1-2 hari sebelumnya.',
-        'Apabila menghendaki ijin, dimohon menyampaikan ijin kepada Kepala Cabang &amp; konfirmasi ke Bagian Pendidikan / Bagian Koordinator Jadwal.',
-        'Agenda Bulanan pengajar dapat berubah sewaktu-waktu selama Pekan PTS, PAS / Agenda Sekolah.',
-        'Cabang WAJIB mengkonfirmasi kembali kehadiran Tentor H-1 memastikan bisa mengajar.'
-      ].map(t => '<li>' + t + '</li>').join('') + '</ol></div>' +
-      '<p>Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>' +
-      '<div class="ttd">Yogyakarta, ' + info.tanggal + '<br>Mengetahui,<div class="ruang"></div>' +
-        (info.penanda ? '<div class="nama">' + esc(info.penanda) + '</div>' : '<div class="isian">Nama: <span></span></div>') +
-        (info.jabatan ? '<div>' + esc(info.jabatan) + '</div>' : '<div class="isian">Jabatan: <span></span></div>') + '</div>' +
-      '</div>';
-  }
-
-  function lembarKalender(sesi, nama, mapel, info){
-    const y = periode.getFullYear(), m = periode.getMonth();
-    const akhir = new Date(y, m + 1, 0).getDate();
-    const geser = (new Date(y, m, 1).getDay() + 6) % 7; // minggu dimulai Senin
-    const sel = [];
-    for (let i = 0; i < geser; i++) sel.push('<td class="kosong"></td>');
-    for (let d = 1; d <= akhir; d++) {
-      const iso = y + '-' + dua(m + 1) + '-' + dua(d);
-      const isi = sesi.filter(j => j.tanggal === iso)
-        .sort((a, b) => a.jam_mulai.localeCompare(b.jam_mulai))
-        .map(j => '<div class="ks ' + warna(j.cabang) + '"><b>' + esc(j.jam_mulai) + '-' + esc(j.jam_selesai) + '</b>' +
-          '<br>' + esc([j.mapel, j.kelas].filter(Boolean).join(' - ')) +
-          '<br>' + esc(j.cabang.replace('Neutron Yogyakarta', 'NY')) + '</div>').join('');
-      sel.push('<td><span class="tgl">' + d + '</span>' + isi + '</td>');
-    }
-    while (sel.length % 7) sel.push('<td class="kosong"></td>');
-    let baris = '';
-    for (let i = 0; i < sel.length; i += 7) baris += '<tr>' + sel.slice(i, i + 7).join('') + '</tr>';
-
-    const jam = sesi.reduce((a, j) => {
-      const mnt = t => +t.slice(0,2) * 60 + +t.slice(3,5);
-      return a + mnt(j.jam_selesai) - mnt(j.jam_mulai);
-    }, 0) / 60;
-
-    return '<div class="lembar"><table><thead>' +
-      '<tr><th class="kop" colspan="7"><div class="isi-kop">' +
-        '<img src="' + LOGO_URL + '" alt="Logo">' +
-        '<div style="flex:1"><h2>Lampiran: Jadwal Mengajar ' + BULAN[m] + ' ' + y + '</h2>' +
-          '<div>Nama Pengajar: ' + esc(nama) + '</div><div>Mata Pelajaran: ' + esc(mapel || '-') + '</div>' +
-        '</div>' +
-        '<div class="kanan">Total: ' + sesi.length + ' sesi<br>' + (+jam.toFixed(1)).toLocaleString('id-ID') + ' jam</div>' +
-      '</div></th></tr>' +
-      '<tr>' + ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map(h => '<th class="hr">' + h + '</th>').join('') + '</tr>' +
-      '</thead><tbody>' + baris + '</tbody></table>' +
-      '<div class="kaki">Diekspor oleh ' + esc(info.penanda || data.user.nama) + ' pada ' + info.tanggal + ' • © Pendidikan Neutron Yogyakarta • Utara 2</div></div>';
-  }
-
-  const PUSTAKA_PDF = [
-    'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-    'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js'
-  ];
+  const PUSTAKA_PDF = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
   const muatSkrip = src => new Promise((ya, gagal) => {
-    if (document.querySelector('script[src="' + src + '"][data-siap]')) return ya();
+    if (window.jspdf) return ya();
     const el = document.createElement('script');
     el.src = src;
-    el.onload = () => { el.dataset.siap = '1'; ya(); };
+    el.onload = ya;
     el.onerror = () => { el.remove(); gagal(new Error('Gagal memuat pembuat PDF. Periksa koneksi internet.')); };
     document.head.appendChild(el);
   });
 
-  /* Kalender yang terlalu tinggi dipecah per minggu ke halaman berikutnya, dengan kop diulang */
-  function pecahKalender(lembar){
-    if (lembar.offsetHeight <= 794) return;
-    const baru = lembar.cloneNode(true);
-    baru.querySelector('tbody').innerHTML = '';
-    lembar.after(baru);
-    const asal = lembar.querySelector('tbody');
-    while (lembar.offsetHeight > 794 && asal.rows.length > 1) baru.querySelector('tbody').prepend(asal.rows[asal.rows.length - 1]);
-    pecahKalender(baru);
+  /* PDF digambar langsung sebagai teks dan garis (bukan foto layar): tajam saat diperbesar dan bisa diedit */
+  const MARUN = [122, 10, 29], HITAM = [20, 20, 20];
+
+  async function siapkanLogo(){
+    const img = new Image();
+    img.src = LOGO_URL;
+    await img.decode();
+    const k = document.createElement('canvas');
+    k.width = img.naturalWidth; k.height = img.naturalHeight;
+    k.getContext('2d').drawImage(img, 0, 0);
+    return {data: k.toDataURL('image/png'), rasio: k.width / k.height};
   }
 
-  /* Tiap halaman diberi ukurannya sendiri: surat A4 tegak, kalender A4 mendatar */
-  async function buatPdf(area, namaFile){
-    for (const src of PUSTAKA_PDF) await muatSkrip(src);
-    await Promise.all([...area.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
-    if (document.fonts) await document.fonts.ready;
-    area.querySelectorAll('.lembar').forEach(pecahKalender);
+  function warnaCabang(cabang){
+    const el = document.createElement('span');
+    el.className = warna(cabang);
+    document.body.appendChild(el);
+    const g = getComputedStyle(el);
+    const rgb = v => (v.match(/[\d.]+/g) || []).map(Number);
+    const latar = rgb(g.backgroundColor), huruf = rgb(g.color);
+    el.remove();
+    return latar.length >= 3 && latar[3] !== 0 ? {latar: latar.slice(0, 3), huruf: huruf.slice(0, 3)} : {latar: [220, 224, 230], huruf: HITAM};
+  }
 
-    let pdf = null;
-    for (const halaman of area.children) {
-      const arah = halaman.classList.contains('surat') ? 'portrait' : 'landscape';
-      const kanvas = await html2canvas(halaman, {scale: 2, backgroundColor: '#ffffff', windowWidth: 1200, logging: false});
-      if (!pdf) pdf = new jspdf.jsPDF({orientation: arah, unit: 'mm', format: 'a4', compress: true});
-      else pdf.addPage('a4', arah);
-      const L = pdf.internal.pageSize.getWidth(), T = pdf.internal.pageSize.getHeight();
-      const skala = Math.min(L / kanvas.width, T / kanvas.height);
-      pdf.addImage(kanvas.toDataURL('image/jpeg', 0.92), 'JPEG', (L - kanvas.width * skala) / 2, 0, kanvas.width * skala, kanvas.height * skala);
+  function tulis(pdf, teks, x, y, o){
+    o = o || {};
+    pdf.setFont('helvetica', o.tebal ? 'bold' : 'normal');
+    pdf.setFontSize(o.ukuran || 11);
+    pdf.setTextColor(...(o.warna || HITAM));
+    pdf.text(teks, x, y, {align: o.rata || 'left'});
+  }
+
+  function suratPdf(pdf, logo, sesi, nama, mapel, info){
+    const periodeTeks = BULAN[periode.getMonth()] + ' ' + periode.getFullYear();
+    const X = 20, R = 190, L = R - X;
+    let y;
+    pdf.addImage(logo.data, 'PNG', X, 14, 12 * logo.rasio, 12, 'logo', 'FAST');
+    tulis(pdf, 'Pendidikan Neutron Yogyakarta', R, 19, {tebal: true, warna: MARUN, rata: 'right'});
+    tulis(pdf, 'Utara 2', R, 24, {tebal: true, warna: MARUN, rata: 'right'});
+    pdf.setDrawColor(...MARUN);
+    pdf.setLineWidth(0.8); pdf.line(X, 30, R, 30);
+    pdf.setLineWidth(0.25); pdf.line(X, 31.3, R, 31.3);
+    y = 40;
+
+    const rincian = (baris, lebar) => baris.forEach(b => {
+      tulis(pdf, b[0], X, y); tulis(pdf, ':', X + lebar, y); tulis(pdf, b[1], X + lebar + 3, y, {tebal: b[2]}); y += 5.5;
+    });
+    const paragraf = (teks, o) => {
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize((o && o.ukuran) || 11);
+      pdf.splitTextToSize(teks, L).forEach(t => { tulis(pdf, t, X, y, o); y += 5.3; });
+    };
+
+    rincian([['Lampiran', 'Jadwal mengajar (kalender)'], ['Perihal', 'Jadwal Mengajar Bulan ' + periodeTeks, true]], 22);
+    y += 3;
+    tulis(pdf, 'Kepada Yth.', X, y); y += 5.3;
+    tulis(pdf, nama, X, y, {tebal: true}); y += 5.3;
+    paragraf('Pengajar ' + (mapel || '-'));
+    paragraf('di tempat');
+    y += 3; paragraf('Dengan hormat,');
+    y += 2; paragraf('Bersama surat ini kami sampaikan jadwal mengajar Bapak/Ibu untuk bulan ' + periodeTeks + ' dengan rincian sebagai berikut:');
+    y += 2;
+    rincian([['Nama Pengajar', nama], ['Mata Pelajaran', mapel || '-'], ['Jumlah Sesi', sesi.length + ' sesi'], ['Jumlah Jam', totalJam(sesi) + ' jam']], 32);
+    y += 2; paragraf('Rincian hari, jam, kelas, dan lokasi mengajar terdapat pada lampiran surat ini.');
+    y += 3; tulis(pdf, 'CATATAN TAMBAHAN :', X, y, {tebal: true, ukuran: 10.5}); y += 5.5;
+    [
+      'Dimohon hadir 30 menit sebelum Bimbingan dimulai, serta mengisi jam kehadiran yang telah disediakan.',
+      'Jika berhalangan hadir, harap konfirmasi cabang 1-2 hari sebelumnya.',
+      'Apabila menghendaki ijin, dimohon menyampaikan ijin kepada Kepala Cabang & konfirmasi ke Bagian Pendidikan / Bagian Koordinator Jadwal.',
+      'Agenda Bulanan pengajar dapat berubah sewaktu-waktu selama Pekan PTS, PAS / Agenda Sekolah.',
+      'Cabang WAJIB mengkonfirmasi kembali kehadiran Tentor H-1 memastikan bisa mengajar.'
+    ].forEach((t, i) => {
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10.5);
+      const potong = pdf.splitTextToSize(t, L - 6);
+      tulis(pdf, (i + 1) + '.', X + 1, y, {ukuran: 10.5});
+      potong.forEach(p => { tulis(pdf, p, X + 6, y, {ukuran: 10.5}); y += 4.8; });
+    });
+    y += 3; paragraf('Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.');
+
+    if (y > 230) { pdf.addPage('a4', 'portrait'); y = 25; }
+    const tengah = R - 34;
+    y += 8;
+    tulis(pdf, 'Yogyakarta, ' + info.tanggal, tengah, y, {rata: 'center'}); y += 5.5;
+    tulis(pdf, 'Mengetahui,', tengah, y, {rata: 'center'}); y += 30;
+    const isian = label => {
+      tulis(pdf, label, R - 68, y);
+      pdf.setDrawColor(...HITAM); pdf.setLineWidth(0.2); pdf.setLineDashPattern([0.5, 0.8], 0);
+      pdf.line(R - 50, y + 0.5, R, y + 0.5); pdf.setLineDashPattern([], 0);
+    };
+    if (info.penanda) {
+      tulis(pdf, info.penanda, tengah, y, {tebal: true, rata: 'center'});
+      const w = pdf.getTextWidth(info.penanda);
+      pdf.setDrawColor(...HITAM); pdf.setLineWidth(0.25); pdf.line(tengah - w / 2, y + 0.9, tengah + w / 2, y + 0.9);
+    } else isian('Nama:');
+    y += 6;
+    if (info.jabatan) tulis(pdf, info.jabatan, tengah, y, {rata: 'center'});
+    else isian('Jabatan:');
+  }
+
+  function kalenderPdf(pdf, logo, sesi, nama, mapel, info){
+    const th = periode.getFullYear(), bl = periode.getMonth();
+    const akhir = new Date(th, bl + 1, 0).getDate();
+    const geser = (new Date(th, bl, 1).getDay() + 6) % 7; // minggu dimulai Senin
+    const X = 8, L = 281, W = L / 7, BAWAH = 197, BARIS = 2.9;
+    let y;
+
+    const kepala = () => {
+      pdf.addPage('a4', 'landscape');
+      const lebarLogo = 11 * logo.rasio, xJudul = X + lebarLogo + 5;
+      pdf.addImage(logo.data, 'PNG', X, 9, lebarLogo, 11, 'logo', 'FAST');
+      tulis(pdf, 'Lampiran: Jadwal Mengajar ' + BULAN[bl] + ' ' + th, xJudul, 11.5, {tebal: true, ukuran: 13, warna: MARUN});
+      tulis(pdf, 'Nama Pengajar: ' + nama, xJudul, 16.5, {tebal: true, ukuran: 9.5});
+      tulis(pdf, 'Mata Pelajaran: ' + (mapel || '-'), xJudul, 20.8, {tebal: true, ukuran: 9.5});
+      tulis(pdf, 'Total: ' + sesi.length + ' sesi', X + L, 14, {tebal: true, ukuran: 9.5, rata: 'right'});
+      tulis(pdf, totalJam(sesi) + ' jam', X + L, 18.5, {tebal: true, ukuran: 9.5, rata: 'right'});
+      pdf.setDrawColor(200, 16, 46); pdf.setLineWidth(0.9); pdf.line(X, 23, X + L, 23);
+      pdf.setDrawColor(154, 160, 170); pdf.setLineWidth(0.2);
+      ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].forEach((h, i) => {
+        pdf.setFillColor(56, 61, 70); pdf.rect(X + i * W, 24, W, 6.5, 'FD');
+        tulis(pdf, h, X + i * W + W / 2, 28.4, {tebal: true, ukuran: 8.5, warna: [255, 255, 255], rata: 'center'});
+      });
+      tulis(pdf, 'Diekspor oleh ' + (info.penanda || data.user.nama) + ' pada ' + info.tanggal + ' • © Pendidikan Neutron Yogyakarta • Utara 2',
+        X + L, 202, {ukuran: 7, warna: [85, 85, 85], rata: 'right'});
+      y = 30.5;
+    };
+
+    const kotak = j => {
+      pdf.setFontSize(7);
+      const potong = (t, tebal) => { pdf.setFont('helvetica', tebal ? 'bold' : 'normal'); return pdf.splitTextToSize(t, W - 4).map(x => [x, tebal]); };
+      const baris = [].concat(potong(j.jam_mulai + '-' + j.jam_selesai, true),
+        potong([j.mapel, j.kelas].filter(Boolean).join(' - ') || '-', false),
+        potong(j.cabang.replace('Neutron Yogyakarta', 'NY'), false));
+      return {baris: baris, tinggi: baris.length * BARIS + 1.4, warna: warnaCabang(j.cabang)};
+    };
+
+    const sel = [];
+    for (let i = 0; i < geser; i++) sel.push(null);
+    for (let d = 1; d <= akhir; d++) {
+      const iso = th + '-' + dua(bl + 1) + '-' + dua(d);
+      sel.push({d: d, isi: sesi.filter(j => j.tanggal === iso).sort((a, b) => a.jam_mulai.localeCompare(b.jam_mulai)).map(kotak)});
     }
+    while (sel.length % 7) sel.push(null);
+
+    kepala();
+    const dasar = (BAWAH - y) / (sel.length / 7);
+    for (let i = 0; i < sel.length; i += 7) {
+      const minggu = sel.slice(i, i + 7);
+      const tinggi = Math.max(dasar, ...minggu.map(c => c ? 6 + c.isi.reduce((a, k) => a + k.tinggi + 0.8, 0) : 0));
+      if (y + tinggi > BAWAH + 0.1 && y > 31) kepala();
+      minggu.forEach((c, n) => {
+        const x = X + n * W;
+        pdf.setDrawColor(154, 160, 170); pdf.setLineWidth(0.2);
+        if (c) pdf.rect(x, y, W, tinggi, 'S');
+        else { pdf.setFillColor(238, 240, 243); pdf.rect(x, y, W, tinggi, 'FD'); }
+        if (!c) return;
+        tulis(pdf, String(c.d), x + 1.2, y + 4, {tebal: true, ukuran: 9});
+        let atas = y + 5.4;
+        c.isi.forEach(k => {
+          pdf.setFillColor(...k.warna.latar); pdf.roundedRect(x + 0.8, atas, W - 1.6, k.tinggi, 1, 1, 'F');
+          k.baris.forEach((b, u) => tulis(pdf, b[0], x + 2, atas + 2.8 + u * BARIS, {tebal: b[1], ukuran: 7, warna: k.warna.huruf}));
+          atas += k.tinggi + 0.8;
+        });
+      });
+      y += tinggi;
+    }
+  }
+
+  async function buatPdf(grup, info, namaFile){
+    await muatSkrip(PUSTAKA_PDF);
+    const logo = await siapkanLogo();
+    const pdf = new jspdf.jsPDF({orientation: 'portrait', unit: 'mm', format: 'a4', compress: true});
+    grup.forEach((g, i) => {
+      if (i) pdf.addPage('a4', 'portrait');
+      suratPdf(pdf, logo, g.sesi, g.nama, g.mapel, info);
+      kalenderPdf(pdf, logo, g.sesi, g.nama, g.mapel, info);
+    });
     pdf.save(namaFile);
   }
 
@@ -1239,22 +1284,17 @@ if (token) {
     const info = Object.assign({tanggal: tanggalIndo(new Date())}, pilih.hasil);
 
     const grup = kelompokGuru(list);
-    const area = document.createElement('div');
-    area.id = 'areaCetak';
-    area.innerHTML = grup.map(g => lembarSurat(g.sesi, g.nama, g.mapel, info) + lembarKalender(g.sesi, g.nama, g.mapel, info)).join('');
-    document.body.appendChild(area);
 
     const namaFile = ['Surat Jadwal Mengajar', grup.length === 1 ? grup[0].nama : '', BULAN[periode.getMonth()], periode.getFullYear()]
       .filter(Boolean).join(' ').replace(/[^\p{L}\p{N} ._-]/gu, '') + '.pdf';
     tampil('memuat', true);
     try {
-      await buatPdf(area, namaFile);
+      await buatPdf(grup, info, namaFile);
       pesan('PDF diunduh: ' + namaFile);
     } catch (e) {
       pesan(e.message || 'PDF gagal dibuat.', true);
     } finally {
       tampil('memuat', false);
-      area.remove();
     }
   }
 
