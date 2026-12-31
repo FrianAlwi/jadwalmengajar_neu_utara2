@@ -1025,6 +1025,7 @@ if (token) muat();
     #areaCetak .catatan ol{margin:4px 0 0;padding-left:22px}
     #areaCetak .ttd{margin:24px 0 0 auto;width:68mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
     #areaCetak .ttd .ruang{height:26mm}
+    #areaCetak .ttd .nama{font-weight:700;text-decoration:underline}
     #areaCetak .ttd .isian{display:flex;align-items:flex-end;gap:6px;text-align:left;margin-top:10px}
     #areaCetak .ttd .isian span{flex:1;border-bottom:1px dotted #000}
   }
@@ -1076,7 +1077,8 @@ if (token) muat();
       ].map(t => '<li>' + t + '</li>').join('') + '</ol></div>' +
       '<p>Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>' +
       '<div class="ttd">Yogyakarta, ' + info.tanggal + '<br>Mengetahui,<div class="ruang"></div>' +
-        '<div class="isian">Nama: <span></span></div><div class="isian">Jabatan: <span></span></div></div>' +
+        (info.penanda ? '<div class="nama">' + esc(info.penanda) + '</div>' : '<div class="isian">Nama: <span></span></div>') +
+        (info.jabatan ? '<div>' + esc(info.jabatan) + '</div>' : '<div class="isian">Jabatan: <span></span></div>') + '</div>' +
       '</div>';
   }
 
@@ -1114,7 +1116,7 @@ if (token) muat();
       '</div></th></tr>' +
       '<tr>' + ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map(h => '<th class="hr">' + h + '</th>').join('') + '</tr>' +
       '</thead><tbody>' + baris + '</tbody></table>' +
-      '<div class="kaki">Diekspor oleh ' + esc(info.pengekspor) + ' pada ' + info.tanggal + ' • © Pendidikan Neutron Yogyakarta • Utara 2</div></div>';
+      '<div class="kaki">Diekspor oleh ' + esc(info.penanda || data.user.nama) + ' pada ' + info.tanggal + ' • © Pendidikan Neutron Yogyakarta • Utara 2</div></div>';
   }
 
   function bersihkan(){
@@ -1127,12 +1129,18 @@ if (token) muat();
     const list = tersaring(); // mengikuti saringan cabang, pengajar, dan pencarian
     if (!list.length) { pesan('Tidak ada jadwal untuk dicetak pada bulan ini.', true); return; }
 
+    const kolom = (id, label, contoh) => '<div class="mt-2"><label for="' + id + '">' + label + '</label>' +
+      '<input id="' + id + '" autocomplete="off" placeholder="' + contoh + '"></div>';
+    const bacaKolom = id => $(id) ? $(id).value.trim() : '';
     const pilih = await tanya({
       ikon: '\uD83D\uDDA8\uFE0F', judul: 'Cetak surat jadwal (PDF)', ya: 'Cetak',
-      isi: 'Setiap pengajar mendapat surat dan lampiran kalender. Nama dan jabatan penanda tangan dikosongkan untuk ditulis tangan. Pilih <b>Simpan sebagai PDF</b> di jendela cetak.'
+      isi: 'Ketik nama dan jabatan penanda tangan, lalu klik <b>Cetak</b> dan pilih <b>Simpan sebagai PDF</b>.' +
+        kolom('cNama', 'Nama penanda tangan', 'Ketik nama lengkap') +
+        kolom('cJabatan', 'Jabatan', 'Ketik jabatan'),
+      saatYa: () => ({penanda: bacaKolom('cNama'), jabatan: bacaKolom('cJabatan')})
     });
     if (!pilih) return;
-    const info = {tanggal: tanggalIndo(new Date()), pengekspor: data.user.nama};
+    const info = Object.assign({tanggal: tanggalIndo(new Date())}, pilih.hasil);
 
     bersihkan();
     const isi = kelompokGuru(list)
